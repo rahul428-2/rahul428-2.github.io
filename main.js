@@ -38,7 +38,9 @@ const IMG_W = 2400, IMG_H = 2780;              // cut-out portrait, same crop as
 const PH = 4, PW = PH * IMG_W / IMG_H;         // plane size in world units
 const RING = { x: (1313 / IMG_W - 0.5) * PW, y: (0.5 - 1363 / IMG_H) * PH, r: 851 / IMG_H * PH };
 const RING_Z = -0.55;
-const TOP_CROP = 420 / IMG_H * PH;               // empty black above the ring, allowed off-screen
+const CHIN = 2450;                               // image row just under the beard
+const HALO_TOP = 470;                            // image row just above the ring's glow
+const FACE_X = (1300 / IMG_W - 0.5) * PW;        // centre of the face, horizontally
 
 let renderer;
 try {
@@ -68,22 +70,44 @@ if (renderer) {
   const hero = new THREE.Group();
   scene.add(hero);
 
-  const fade = document.createElement("canvas");
-  fade.width = 2; fade.height = 256;
-  const fctx = fade.getContext("2d");
-  const grad = fctx.createLinearGradient(0, 256, 0, 0);
-  grad.addColorStop(0, "#000"); grad.addColorStop(0.2, "#fff"); grad.addColorStop(1, "#fff");
-  fctx.fillStyle = grad; fctx.fillRect(0, 0, 2, 256);
-
-  const portraitMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, alphaMap: new THREE.CanvasTexture(fade), opacity: 0 });
+  // the halo behind lights the hair and ears from behind: a rim light taken from the cut-out's own edge
+  const portraitMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {
+      uMap: { value: null }, uOpacity: { value: 0 }, uRim: { value: 0 },
+      uTexel: { value: new THREE.Vector2(1 / IMG_W, 1 / IMG_H) },
+      uC: { value: new THREE.Vector2(1313 / IMG_W, 1 - 1363 / IMG_H) },
+      uChin: { value: 1 - CHIN / IMG_H },
+      uRimColor: { value: new THREE.Color(0xffc930) },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity, uRim, uChin;
+      uniform vec2 uTexel, uC;
+      uniform vec3 uRimColor;
+      varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(uMap, vUv);
+        vec2 dir = normalize((vUv - uC) / uTexel) * uTexel;
+        float o = 0.0;
+        for (int i = 1; i <= 6; i++) o += texture2D(uMap, vUv + dir * float(i) * 7.0).a;
+        float rim = c.a * pow(1.0 - o / 6.0, 2.0);
+        rim *= smoothstep(uChin - 0.02, uChin + 0.12, vUv.y);      // head only, not the shirt
+        vec3 col = c.rgb + uRimColor * rim * uRim;
+        float fade = smoothstep(0.0, 0.09, vUv.y);
+        gl_FragColor = vec4(col, c.a * fade * uOpacity);
+      }`,
+  });
   const portrait = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), portraitMat);
   hero.add(portrait);
 
   new THREE.TextureLoader().load("img/rahul.webp", (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    portraitMat.map = tex;
-    portraitMat.needsUpdate = true;
+    portraitMat.uniforms.uMap.value = tex;
     finishLoading();
   }, undefined, finishLoading);
 
@@ -121,7 +145,7 @@ if (renderer) {
   rings.add(orbitA, orbitB);
 
   /* dust */
-  const N = 2200;
+  const N = fine ? 2200 : 1100;
   const pos = new Float32Array(N * 3), seed = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     pos[i * 3] = (Math.random() - 0.5) * 18;
@@ -160,31 +184,55 @@ if (renderer) {
   scene.add(new THREE.Points(dustGeo, dustMat));
 
   /* layout */
-  let dist = 10, heroBaseY = 0;
+  // Framing: the chin sits just above the top of the name, the halo fits under the nav,
+  // and on narrow screens the halo fits the width. Measured from the real name element.
+  const canvas = renderer.domElement;
+  const nameEl = document.querySelector(".name");
+  let dist = 10, heroBaseY = 0, heroX = 0, lastW = 0, lastH = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight, aspect = w / h;
+    const w = canvas.clientWidth, h = canvas.clientHeight;   // canvas is 100lvh: mobile toolbars don't move it
+    if (w === lastW && Math.abs(h - lastH) < 2) return;
+    lastW = w; lastH = h;
     renderer.setSize(w, h, false);
-    composer.setSize(w, h);
     composer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    bloom.resolution.set(w, h);
+    composer.setSize(w, h);
     dustMat.uniforms.uPx.value = Math.min(devicePixelRatio, 2) * h / 900;
-    camera.aspect = aspect;
+    camera.aspect = w / h;
+    bloom.strength = w < 600 ? 0.5 : 0.75;
     camera.updateProjectionMatrix();
+
+    const nameTop = nameEl.getBoundingClientRect().top + scrollY;
+    const chinY = nameTop - Math.max(10, h * 0.018);           // a little above the name
+    const topPad = w < 760 ? 64 : 84;                            // clear of the nav
+    const k = Math.min((chinY - topPad) / (CHIN - HALO_TOP),     // screen px per image px
+                       (w * (w < 600 ? 1.0 : 0.94)) / (2 * 851 + 90)); // phones: halo just touches the sides for a bigger face
+    const visH = h * (PH / IMG_H) / k;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const visH = Math.max(PH - TOP_CROP, (PW * 1.04) / aspect); // fill height from the halo down, or fit width on phones
     dist = visH / (2 * tan);
-    heroBaseY = -visH / 2 + PH / 2 + (aspect < 1 ? visH * 0.13 : 0); // phones: lift the face clear of the name, like the poster
+    const chinWorld = visH / 2 - (chinY / h) * visH;
+    heroBaseY = chinWorld - (0.5 - CHIN / IMG_H) * PH;
+    heroX = -FACE_X;
     // keep the ring the size it is in the poster even though it sits behind the face
     rings.scale.setScalar((dist - RING_Z) / dist);
   }
   addEventListener("resize", resize);
+  document.fonts.ready.then(() => { lastW = 0; resize(); });
   resize();
 
   /* input */
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+  let tilt = false;
   addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
     mouse.x = e.clientX / innerWidth * 2 - 1;
     mouse.y = e.clientY / innerHeight * 2 - 1;
+  });
+  // phones: tilt the phone to look around (Android gives this without a prompt); otherwise a slow drift
+  addEventListener("deviceorientation", (e) => {
+    if (e.gamma == null || fine) return;
+    tilt = true;
+    mouse.x = Math.max(-1, Math.min(1, e.gamma / 25));
+    mouse.y = Math.max(-1, Math.min(1, (e.beta - 50) / 25));
   });
 
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -204,8 +252,10 @@ if (renderer) {
     const s1 = ease(p / 1.1);
     const s2 = clamp01((p - 1.2) / 1.2);
     hero.position.y = heroBaseY - (1 - rise) * 0.6;
+    hero.position.x = heroX * (1 - s1);
+    portraitMat.uniforms.uRim.value = rise * (0.28 + 0.1 * Math.sin(time * 1.3));
     portrait.position.y = s1 * 2.2;
-    portraitMat.opacity = rise * (1 - clamp01(p / 0.9));
+    portraitMat.uniforms.uOpacity.value = rise * (1 - clamp01(p / 0.9));
 
     const wide = camera.aspect > 1;
     rings.position.x = RING.x + s1 * (wide ? 1.9 : 0.2) * (1 - s2) ;
@@ -228,16 +278,25 @@ if (renderer) {
     scene.children[1].position.y = p * 1.6;
 
     // camera follows the pointer a little: real parallax between ring, face and dust
+    if (!fine && !tilt) { mouse.x = Math.sin(time * 0.35) * 0.6; mouse.y = Math.cos(time * 0.27) * 0.35; }
     mouse.sx += (mouse.x - mouse.sx) * 0.05;
     mouse.sy += (mouse.y - mouse.sy) * 0.05;
     camera.position.set(mouse.sx * 0.45, -mouse.sy * 0.3 + Math.sin(time * 0.5) * 0.03, dist);
     camera.lookAt(0, 0, 0);
+    if (p < 1.2) nameEl.style.transform = `perspective(1000px) rotateY(${mouse.sx * 7}deg) rotateX(${mouse.sy * -5}deg)`;
 
     composer.render();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
+
+/* ---------- nav ring fills as you scroll ---------- */
+const dot = document.querySelector(".ring-dot");
+addEventListener("scroll", () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  dot.style.setProperty("--p", (scrollY / max).toFixed(3));
+}, { passive: true });
 
 /* ---------- reveals ---------- */
 const io = new IntersectionObserver((entries) => {
@@ -249,13 +308,15 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 const orbit = document.querySelector(".orbit");
 const words = [...orbit.children];
 function spinOrbit(now) {
-  const R = Math.min(innerWidth * 0.42, 620);
-  const base = reduced ? 0 : now / 1000 * 9 + scrollY * 0.06;
-  orbit.style.transform = "rotateX(-10deg) rotateZ(-4deg)";
+  // wide screens: a halo of words turning on its axis; phones: a drum rolling towards you
+  const drum = innerWidth < 600;
+  const R = drum ? words.length * 50 / (2 * Math.PI) : Math.min(innerWidth * 0.42, 620);
+  const base = reduced ? 0 : now / 1000 * (drum ? 14 : 9) + scrollY * 0.06;
+  orbit.style.transform = drum ? "rotateY(-8deg)" : "rotateX(-10deg) rotateZ(-4deg)";
   words.forEach((w, i) => {
     const a = base + i * 360 / words.length;
     const c = Math.cos(a * Math.PI / 180);
-    w.style.transform = `rotateY(${a}deg) translateZ(${R}px)`;
+    w.style.transform = drum ? `rotateX(${-a}deg) translateZ(${R}px)` : `rotateY(${a}deg) translateZ(${R}px)`;
     w.style.opacity = Math.pow(Math.max(0, c), 1.4).toFixed(3); // back half hidden: no mirrored text
     w.style.color = c > 0.96 ? "var(--halo)" : "var(--bone)";
   });

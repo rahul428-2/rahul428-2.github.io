@@ -38,7 +38,7 @@ a { color: inherit; text-decoration: none; }
 .is-loaded .loader { opacity: 0; visibility: hidden; }
 
 /* scene */
-#scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+#scene { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; touch-action: pan-y; }
 .fallback { display: none; }
 .no-webgl #scene { display: none; }
 .no-webgl .fallback {
@@ -73,14 +73,20 @@ a { color: inherit; text-decoration: none; }
 .nav a { opacity: .85; transition: opacity .2s; }
 .nav a:hover { opacity: 1; }
 .nav-mark { display: flex; align-items: center; gap: .6rem; font-weight: 500; }
-.ring-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--halo); }
+.ring-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: conic-gradient(var(--halo) calc(var(--p, 0) * 1turn), rgba(255, 201, 48, .25) 0);
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+          mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+}
 
 main { position: relative; z-index: 1; }
 
 /* hero */
 .hero { height: 100vh; height: 100svh; position: relative; }
 .name {
-  position: absolute; left: 0; right: 0; bottom: clamp(3.5rem, 9vh, 6.5rem);
+  position: absolute; left: 0; right: 0; bottom: clamp(3.5rem, 9svh, 6.5rem);
+  transform-style: preserve-3d; will-change: transform;
   display: flex; justify-content: center; gap: .26em;
   font: 400 clamp(3.4rem, min(12vw, 20vh), 12rem)/.86 var(--display);
   color: var(--bone); padding-left: .26em;
@@ -97,7 +103,7 @@ main { position: relative; z-index: 1; }
 .is-ready .name span:nth-child(4) { transition-delay: 1.34s; }
 .is-ready .name span:nth-child(5) { transition-delay: 1.42s; }
 .tagline {
-  position: absolute; left: 0; right: 0; bottom: clamp(1.4rem, 4vh, 2.6rem);
+  position: absolute; left: 0; right: 0; bottom: clamp(1.4rem, 4svh, 2.6rem);
   text-align: center; color: var(--ember);
   font: 400 clamp(.95rem, 2.2vw, 1.6rem)/1 var(--text); letter-spacing: .12em;
   opacity: 0; transition: opacity 1s ease 1.9s;
@@ -147,12 +153,21 @@ main { position: relative; z-index: 1; }
 }
 .project p { max-width: 58ch; color: var(--bone); opacity: .88; }
 .project .meta { font-size: .95rem; color: var(--ember); }
-.project > a:hover h3, .project > a:focus-visible h3 { transform: translateX(.3em); color: var(--halo); }
+.thumb { display: none; }
+@media (hover: none) {
+  .thumb {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top;
+    border-radius: 6px; margin: .4rem 0 .3rem; box-shadow: 0 0 0 1px rgba(255, 201, 48, .2);
+  }
+  .project > a:active h3 { color: var(--halo); }
+}
+.project > a:focus-visible h3 { transform: translateX(.3em); color: var(--halo); }
+@media (hover: hover) { .project > a:hover h3 { transform: translateX(.3em); color: var(--halo); } }
 .project > a::after {
   content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%;
   background: var(--halo); transform: scaleX(0); transform-origin: left; transition: transform .6s cubic-bezier(.2, .8, .2, 1);
 }
-.project > a:hover::after { transform: scaleX(1); }
+@media (hover: hover) { .project > a:hover::after { transform: scaleX(1); } }
 
 .peek {
   position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none;
@@ -198,10 +213,23 @@ main { position: relative; z-index: 1; }
 }
 
 @media (max-width: 760px) {
-  .project > a, .project > div { grid-template-columns: 1fr; }
+  body { font-size: 1.0625rem; }
+  .nav { padding: 1.1rem 1.25rem; }
+  .nav nav { gap: 1.4rem; }
+  .nav nav a { padding: .4rem 0; }
+  .project > a, .project > div { grid-template-columns: 1fr; gap: .5rem; }
   .project h3 { grid-row: auto; }
-  .name { gap: .14em; padding-left: .14em; font-size: min(19vw, 15vh); }
-  .nav nav a:nth-child(2) { display: none; }
+  .name { gap: .12em; padding-left: .12em; font-size: min(20vw, 15svh); bottom: calc(3.2rem + env(safe-area-inset-bottom)); }
+  .tagline { font-size: min(4.2vw, 1.1rem); bottom: calc(1.4rem + env(safe-area-inset-bottom)); }
+  .scroll-hint { display: none; }
+  .about { min-height: 100svh; padding: 14vh 1.25rem; gap: 1.6rem; }
+  .work { padding: 10vh 1.25rem; }
+  .tools { padding: 10vh 0 6vh; }
+  .orbit-stage { height: 340px; }
+  .orbit span { font-size: 2.2rem; }
+  .contact { min-height: 80svh; }
+  .links { gap: 1.6rem; }
+  .foot { flex-direction: column; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
