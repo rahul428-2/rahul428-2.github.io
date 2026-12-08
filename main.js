@@ -115,10 +115,6 @@ if (renderer) {
   hero.add(rings);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(RING.r, 0.011, 24, 512), ringMat(0xffd23f, 2.6));
   rings.add(halo);
-  // two thinner orbits that appear as you scroll, turning the halo into a gyroscope
-  const orbitA = new THREE.Mesh(new THREE.TorusGeometry(RING.r * 1.18, 0.005, 16, 512), ringMat(0xf29b38, 1.6));
-  const orbitB = new THREE.Mesh(new THREE.TorusGeometry(RING.r * 1.36, 0.004, 16, 512), ringMat(0xffe7a3, 1.3));
-  rings.add(orbitA, orbitB);
 
   /* dust */
   const N = 2200;
@@ -160,7 +156,7 @@ if (renderer) {
   scene.add(new THREE.Points(dustGeo, dustMat));
 
   /* layout */
-  let dist = 10, heroBaseY = 0;
+  let dist = 10, heroBaseY = 0, ringBase = 1;
   function resize() {
     const w = innerWidth, h = innerHeight, aspect = w / h;
     renderer.setSize(w, h, false);
@@ -175,7 +171,7 @@ if (renderer) {
     dist = visH / (2 * tan);
     heroBaseY = -visH / 2 + PH / 2 + (aspect < 1 ? visH * 0.13 : 0); // phones: lift the face clear of the name, like the poster
     // keep the ring the size it is in the poster even though it sits behind the face
-    rings.scale.setScalar((dist - RING_Z) / dist);
+    ringBase = (dist - RING_Z) / dist;
   }
   addEventListener("resize", resize);
   resize();
@@ -202,26 +198,21 @@ if (renderer) {
 
     // scroll: portrait lifts away, halo tilts into a gyroscope that sits beside the text
     const s1 = ease(p / 1.1);
-    const s2 = clamp01((p - 1.2) / 1.2);
+    const gone = clamp01((p - 0.35) / 0.75);   // the halo has left the stage by the time the work starts
     hero.position.y = heroBaseY - (1 - rise) * 0.6;
     portrait.position.y = s1 * 2.2;
     portraitMat.opacity = rise * (1 - clamp01(p / 0.9));
 
     const wide = camera.aspect > 1;
-    rings.position.x = RING.x + s1 * (wide ? 1.9 : 0.2) * (1 - s2) ;
+    rings.position.x = RING.x + s1 * (wide ? 1.9 : 0.2);
     rings.position.y = RING.y + s1 * (wide ? 0.3 : 0.9) - heroBaseY * s1;
     rings.rotation.x = s1 * 1.05 + Math.sin(time * 0.3) * 0.05 * s1;
     rings.rotation.y = s1 * -0.45 + time * 0.12 * s1;
     rings.rotation.z = s1 * 0.2;
-    orbitA.rotation.set(time * 0.35, time * 0.21, 0);
-    orbitB.rotation.set(-time * 0.18, time * 0.3 + 1, 0.4);
-    orbitA.material.uniforms.uProgress.value = clamp01(p * 1.4);
-    orbitB.material.uniforms.uProgress.value = clamp01(p * 1.4 - 0.2);
-    const dim = 1 - 0.72 * s2;
-    halo.material.uniforms.uStrength.value = 2.6 * dim;
-    orbitA.material.uniforms.uStrength.value = 1.6 * dim;
-    orbitB.material.uniforms.uStrength.value = 1.3 * dim;
-    for (const m of [halo, orbitA, orbitB]) m.material.uniforms.uTime.value = time;
+    halo.material.uniforms.uStrength.value = 2.6 * (1 - gone);
+    halo.material.uniforms.uTime.value = time;
+    rings.scale.setScalar(ringBase * (1 - 0.35 * gone));
+    rings.visible = gone < 1;
 
     dustMat.uniforms.uTime.value = time;
     dustMat.uniforms.uFade.value = rise;
