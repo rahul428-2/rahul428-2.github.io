@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahul — code, create, repeat</title>
+<meta name="description" content="Rahul builds browsers, stores, schedulers and games end to end. Computer science, KL University Hyderabad, class of 2027.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Rahul — code, create, repeat">
+<meta property="og:description" content="A browser, a live store, a farm-power scheduler and more, built end to end.">
+<meta property="og:image" content="https://rahul428-2.github.io/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23FFC930' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Jost:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/rahul.webp" type="image/webp" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="loader" aria-hidden="true">
+  <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" pathLength="100"/></svg>
+  <span class="loader-n">0</span>
+</div>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<img class="fallback" src="img/rahul-1200.webp" alt="">
+<div class="cursor" aria-hidden="true"></div>
+
+<header class="nav">
+  <a href="#top" class="nav-mark" aria-label="Back to top"><span class="ring-dot"></span>Rahul</a>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#tools">Tools</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <h1 class="name" aria-label="Rahul">
+      <span>R</span><span>A</span><span>H</span><span>U</span><span>L</span>
+    </h1>
+    <p class="tagline">CODE · CREATE · REPEAT</p>
+    <a class="scroll-hint" href="#about">Scroll</a>
+  </section>
+
+  <section class="about" id="about">
+    <p class="lede reveal">I'm Rahul, a computer science student at KL University, Hyderabad, graduating in 2027.</p>
+    <p class="lede reveal">I build things end to end: a web browser, a store that takes real payments, a scheduler that moves farm power into daylight, and the games and films in between.</p>
+  </section>
+
+  <section class="work" id="work">
+    <h2 class="section-title reveal">Selected work</h2>
+    <ul class="projects">
+      <li class="project" data-shot="img/shots/rbrowser.webp">
+        <a href="https://rahul428-2.github.io/r-browser/" target="_blank" rel="noopener">
+          <h3>R-Browser</h3>
+          <p>A small, careful browser for macOS. Tauri on the system's own WebKit, no Chromium. Blocks ads and trackers, refuses insecure pages, and ran 20 tabs in 1.3 GB where Chrome needed 3.8 GB.</p>
+          <span class="meta">Rust, Tauri, TypeScript</span>
+        </a>
+      </li>
+      <li class="project" data-shot="img/shots/cropclock.webp">
+        <a href="https://rahul428-2.github.io/cropclock/prototype/" target="_blank" rel="noopener">
+          <h3>CropClock</h3>
+          <p>Decides when each farm electricity feeder runs, from satellite crop data, the rain forecast and the substation's solar output. In a season-long simulation it cut grid energy by 25% and night pumping from 51% to 14%.</p>
+          <span class="meta">Python, Sentinel-2, Schneider Electric Yuva Yodha 2026</span>
+        </a>
+      </li>
+      <li class="project" data-shot="img/shots/nivira.webp">
+        <a href="https://nivirafashions.com/" target="_blank" rel="noopener">
+          <h3>Nivira Fashions</h3>
+          <p>A live clothing store: catalogue and search, Google sign-in, Razorpay payments, and an admin panel behind two-factor login.</p>
+          <span class="meta">React, Express, Firestore, Cloud Run</span>
+        </a>
+      </li>
+      <li class="project" data-shot="img/shots/rvinfra.webp">
+        <a href="https://rvinfradevelopers.com/" target="_blank" rel="noopener">
+          <h3>RV Infra</h3>
+          <p>Website and company profile for a solar-plant construction firm in Andhra Pradesh and Telangana.</p>
+          <span class="meta">HTML, CSS, Firebase Hosting</span>
+        </a>
+      </li>
+      <li class="project">
+        <div>
+          <h3>Amazon ML Challenge</h3>
+          <p>Matched business records across messy sources with blocking, gradient-boosted features and cross-encoder rerankers. 0.982 on the final leaderboard against about 4,000 teams.</p>
+          <span class="meta">PyTorch, Transformers, team lead</span>
+        </div>
+      </li>
+      <li class="project">
+        <div>
+          <h3>EduAdapt-L</h3>
+          <p>An offline maths tutor that picks the next question from a hand-written liquid neural network. It matches a GRU's accuracy with a third fewer parameters.</p>
+          <span class="meta">PyTorch, Streamlit, FastAPI, capstone</span>
+        </div>
+      </li>
+      <li class="project">
+        <div>
+          <h3>Mudnight Anti-Cheat</h3>
+          <p>A server mod for a Project Zomboid community that spots one Steam account playing under many names and tells the staff on Discord.</p>
+          <span class="meta">Lua, Java, Discord</span>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="tools" id="tools">
+    <h2 class="section-title reveal">What I build with</h2>
+    <div class="orbit-stage">
+      <div class="orbit" aria-label="Rust, Tauri, TypeScript, React, Node.js, Express, Python, PyTorch, SQL, PostgreSQL, Firebase, Google Cloud, Three.js, Remotion, Blender, Lua, Git">
+        <span>Rust</span><span>Tauri</span><span>TypeScript</span><span>React</span><span>Node.js</span><span>Express</span><span>Python</span><span>PyTorch</span><span>SQL</span><span>PostgreSQL</span><span>Firebase</span><span>Google Cloud</span><span>Three.js</span><span>Remotion</span><span>Blender</span><span>Lua</span><span>Git</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <p class="contact-line reveal">Building something? Write to me.</p>
+    <a class="mail" href="mailto:2320030258cse@gmail.com">2320030258cse@gmail.com</a>
+    <div class="links">
+      <a href="https://github.com/rahul428-2" target="_blank" rel="noopener">GitHub</a>
+      <a href="img/poster.jpg" download="Rahul-poster.jpg">Download the poster</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>© 2026 Rahul</span>
+  <span>Hyderabad, India</span>
+</footer>
+
+<div class="peek" aria-hidden="true"><img alt=""></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
